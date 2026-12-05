@@ -2,6 +2,7 @@
 
 Run this file in Thonny to launch the site locally.
 """
+import random
 from dataclasses import dataclass
 from typing import Any
 from drafter import *
@@ -9,9 +10,11 @@ from drafter import *
 set_website_title("Study Sprint")
 set_site_information(
     author="Royce Garrison (royceten@udel.edu)",
-    description="A homework tracker that rewards you for finishing work, something I gotta do.",
+    description=("A homework tracker that rewards you for finishing work, "
+                 "something I gotta do."),
     sources="Drafter documentation and help from Claude (LLM).",
-    planning=["CS1 Final Project 0_ Pick a Problem.pdf", "CS1 Final Project 1_ Designs.pdf"],
+    planning=["CS1 Final Project 0_ Pick a Problem.pdf",
+              "CS1 Final Project 1_ Designs.pdf"],
     links=["https://github.com/royceten10/study-sprint"],
 )
 hide_debug_information()
@@ -20,6 +23,13 @@ set_website_framed(False)
 # Global constants are allowed by the project rules.
 PRIORITIES: list[str] = ["Low", "Medium", "High"]
 MAX_TITLE_LENGTH: int = 40
+SPIN_COST: int = 10
+REWARDS: list[str] = [
+    "A 10-minute break",
+    "Your favorite snack",
+    "One episode of a show",
+    "A walk outside",
+]
 
 
 @dataclass
@@ -40,11 +50,17 @@ class State:
     points_earned: int
     message: str
     show_done: bool
+    points_spent: int
 
 
 # ---------------------------------------------------------------------
 # Helper functions (these hold the logic so the routes stay short)
 # ---------------------------------------------------------------------
+
+def new_state() -> State:
+    """Build a brand-new State for a first-time visitor."""
+    return State("", [], 0, "", True, 0)
+
 
 def parse_points(text: str) -> int:
     """Turn text into a positive whole number, or return -1 if invalid."""
@@ -132,6 +148,22 @@ def check_new_assignment(assignments: list[Assignment], title: str,
     return ""
 
 
+def get_rank(points: int) -> str:
+    """Return a rank title that grows as the student earns more points."""
+    if points >= 100:
+        return "Homework Hero"
+    if points >= 50:
+        return "On a Roll"
+    if points >= 10:
+        return "Getting Started"
+    return "Rookie"
+
+
+def spendable_points(state: State) -> int:
+    """Return the points the student has earned but not yet spent."""
+    return state.points_earned - state.points_spent
+
+
 def add_form_page(state: State) -> Page:
     """Build the 'add assignment' page without changing the state."""
     content: list[Any] = [Header("Add an assignment", 2)]
@@ -165,6 +197,20 @@ def complete_form_page(state: State) -> Page:
     return Page(state, content)
 
 
+def rewards_page(state: State) -> Page:
+    """Build the reward lottery page without changing the state."""
+    content: list[Any] = [Header("Reward Lottery", 2)]
+    if state.message != "":
+        content.append(state.message)
+    content.extend([
+        f"Points available to spend: {spendable_points(state)}",
+        f"Each spin costs {SPIN_COST} points.",
+        Button("Spin!", spin_lottery),
+        Button("Back to dashboard", dashboard),
+    ])
+    return Page(state, content)
+
+
 # ---------------------------------------------------------------------
 # Routes (the pages of the website)
 # ---------------------------------------------------------------------
@@ -172,8 +218,10 @@ def complete_form_page(state: State) -> Page:
 @route
 def index(state: State) -> Page:
     """Welcome page that asks for the student's name."""
-    content: list[Any] = [Header("Study Sprint", 1),
-               "Track your homework and earn points as you finish it."]
+    content: list[Any] = [
+        Header("Study Sprint", 1),
+        "Track your homework and earn points as you finish it.",
+    ]
     if state.message != "":
         content.append(state.message)
     content.extend([
@@ -197,12 +245,21 @@ def set_name(state: State, name: str) -> Page:
 
 
 @route
+def change_name(state: State) -> Page:
+    """Go back to the welcome page so the name can be changed."""
+    state.message = ""
+    return index(state)
+
+
+@route
 def dashboard(state: State) -> Page:
     """Main page: shows every assignment and the student's points."""
     content: list[Any] = [Header(f"{state.student_name}'s Dashboard", 2)]
     if state.message != "":
         content.append(state.message)
+    content.append(f"Rank: {get_rank(state.points_earned)}")
     content.append(f"Points earned: {state.points_earned}")
+    content.append(f"Points available to spend: {spendable_points(state)}")
     content.append("Points still to earn: "
                    f"{total_points(state.assignments, False)}")
     content.append(HorizontalRule())
@@ -220,6 +277,9 @@ def dashboard(state: State) -> Page:
         Button("Mark one complete", show_complete_form),
         Button(toggle_label, toggle_done),
         Button("Statistics", stats),
+        Button("Reward lottery", show_rewards),
+        Button("Change name", change_name),
+        Button("Start a new list", start_new_list),
     ])
     return Page(state, content)
 
@@ -261,14 +321,18 @@ def show_complete_form(state: State) -> Page:
 
 @route
 def complete_assignment(state: State, title: str, confirmed: bool) -> Page:
-    """Mark an assignment done and award its points."""
+    """Mark an assignment done, award its points, and celebrate."""
     if not confirmed:
         state.message = "Please check the box to confirm."
         return complete_form_page(state)
+    old_rank = get_rank(state.points_earned)
     finished = state.assignments[find_index(state.assignments, title)]
     finished.done = True
     state.points_earned += finished.points
     state.message = f"Nice work! You earned {finished.points} points."
+    new_rank = get_rank(state.points_earned)
+    if new_rank != old_rank:
+        state.message += f" You reached a new rank: {new_rank}!"
     return dashboard(state)
 
 
@@ -284,8 +348,10 @@ def toggle_done(state: State) -> Page:
 def stats(state: State) -> Page:
     """Show overall progress and points tracked per course."""
     percent = percent_done(state.assignments)
-    content: list[Any] = [Header("Statistics", 2),
-               f"Overall progress: {percent}% of tracked points finished"]
+    content: list[Any] = [
+        Header("Statistics", 2),
+        f"Overall progress: {percent}% of tracked points finished",
+    ]
     totals = course_totals(state.assignments)
     if len(totals) == 0:
         content.append("Add assignments to see course totals.")
@@ -294,6 +360,38 @@ def stats(state: State) -> Page:
         content.append(f"{course}: {points} points tracked")
     content.append(Button("Back to dashboard", dashboard))
     return Page(state, content)
+
+
+@route
+def show_rewards(state: State) -> Page:
+    """Clear old messages and show the reward lottery page."""
+    state.message = ""
+    return rewards_page(state)
+
+
+@route
+def spin_lottery(state: State) -> Page:
+    """Spend points on a random prize.
+
+    The prize is picked with the random library, so we cannot unit test
+    which prize appears. We test the points spent instead.
+    """
+    if spendable_points(state) < SPIN_COST:
+        state.message = f"You need {SPIN_COST} points to spin."
+        return rewards_page(state)
+    state.points_spent += SPIN_COST
+    state.message = f"You won: {random.choice(REWARDS)}!"
+    return rewards_page(state)
+
+
+@route
+def start_new_list(state: State) -> Page:
+    """Erase all assignments and points, but keep the name."""
+    state.assignments = []
+    state.points_earned = 0
+    state.points_spent = 0
+    state.message = "Started a new list!"
+    return dashboard(state)
 
 
 # ---------------------------------------------------------------------
@@ -305,7 +403,7 @@ def sample_state() -> State:
     return State("Sam", [
         Assignment("Lab 1", "CS", 10, "High", False),
         Assignment("Essay", "English", 20, "Low", True),
-    ], 20, "", True)
+    ], 20, "", True, 0)
 
 
 # helpers
@@ -328,27 +426,37 @@ assert_equal(check_new_assignment([], "", "5"),
 assert_equal(check_new_assignment([], "Quiz", "five"),
              "Points must be a whole number above zero.")
 assert_equal(check_new_assignment([], "Quiz", "5"), "")
+assert_equal(get_rank(0), "Rookie")
+assert_equal(get_rank(10), "Getting Started")
+assert_equal(get_rank(50), "On a Roll")
+assert_equal(get_rank(100), "Homework Hero")
+assert_equal(spendable_points(sample_state()), 20)
 
 # routes (we check the state inside the Page that each route returns)
-assert_equal(set_name(State("", [], 0, "", True), "Sam").state.student_name,
-             "Sam")
-assert_equal(set_name(State("", [], 0, "", True), "  ").state.message,
+assert_equal(set_name(new_state(), "Sam").state.student_name, "Sam")
+assert_equal(set_name(new_state(), "  ").state.message,
              "Please enter a name to continue.")
-assert_equal(add_assignment(State("Sam", [], 0, "", True), "Lab 1", "CS",
+assert_equal(change_name(sample_state()).state.message, "")
+assert_equal(add_assignment(new_state(), "Lab 1", "CS",
                             "10", "High").state.assignments,
              [Assignment("Lab 1", "CS", 10, "High", False)])
-assert_equal(add_assignment(State("Sam", [], 0, "", True), "", "CS",
+assert_equal(add_assignment(new_state(), "", "CS",
                             "10", "High").state.assignments, [])
 assert_equal(complete_assignment(sample_state(), "Lab 1",
                                  True).state.points_earned, 30)
 assert_equal(complete_assignment(sample_state(), "Lab 1",
                                  False).state.points_earned, 20)
 assert_equal(toggle_done(sample_state()).state.show_done, False)
-assert_equal(show_complete_form(State("Sam", [], 0, "", True)).state.message,
+assert_equal(show_complete_form(new_state()).state.message,
              "Nothing is pending. Add an assignment first!")
 assert_equal(show_add_form(sample_state()).state.message, "")
 assert_equal(stats(sample_state()).state.points_earned, 20)
+assert_equal(show_rewards(sample_state()).state.message, "")
+assert_equal(spin_lottery(sample_state()).state.points_spent, SPIN_COST)
+assert_equal(spin_lottery(new_state()).state.points_spent, 0)
+assert_equal(start_new_list(sample_state()).state.assignments, [])
+assert_equal(start_new_list(sample_state()).state.points_earned, 0)
 assert_equal(dashboard(sample_state()).state.student_name, "Sam")
 assert_equal(index(sample_state()).state.student_name, "Sam")
 
-start_server(State("", [], 0, "", True))
+start_server(new_state())
