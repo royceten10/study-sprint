@@ -457,3 +457,146 @@ Paste your full chat into the LLM Conversation section.
 Download the worksheet as a PDF, add it to your repo (Add file → Upload files), and add its filename to the planning=[...] line in main.py. Redeploy afterward so the About page shows it.
 This worksheet is optional for the Project 2 score, and Project 2 closes tonight at 11:59pm. Before you spend time on the worksheet, check that the site’s latest version is deployed and the URL is submitted.
 
+Everything worked as it should've. Time has passed, and now I was wondering if you could help me fill out Part 4 based off Part 3. Update the current code accordingly (do it at the end of your response) and help me fill out the final paper.
+
+If you need to see the current code, here it is attached:
+
+I'll update the site first, since the worksheet answers describe what the code actually does.
+
+Here are drafts for each section of the Project 4 worksheet, built from your Project 3 feedback from Iris and the code changes I made. Reword them into your own voice, and change anything that isn't true for you. The Section 4 reflections are about your own experience, so I wrote them from what happened in this chat. Edit them so they're accurate to you.
+
+Project 4 is due today, Dec 4, at 4pm.
+
+1) Name, Email, & URL
+Name and email: already filled in (Royce Garrison, royceten@udel.edu).
+Deployed Website: https://royceten10.github.io/study-sprint/. Make it a clickable link by selecting the text and using Insert → Link. Open it once to check it works after you redeploy (see the end of this message).
+2) Summary of Feedback
+Positive: The tester liked the idea of earning points for finishing homework and found it an intriguing task planner.
+Positive: The tester felt encouraged by typing in a task and earning points, and said the point system gave positive feedback that motivates her to start the next task.
+Positive: The tester correctly described the purpose of the site (a to-do list that is more interesting because each assignment has points and finishing one gives a sense of achievement).
+Positive: The buttons and text were clear and the instructions were easy to follow, so she rated it 4 out of 5 for intuitiveness.
+Positive: She was able to explore every part of the website without making mistakes, and said all the basic requirements were met.
+Negative: The tester couldn't go back to the first page to rewrite her name or start a new task list.
+Negative: The tester thought the site could be designed more creatively, and I noted myself that it looked bland and basic.
+Negative: The site doesn't give users a strong sense of accomplishment when they score points, and it's not much more useful than the task tools Canvas already provides.
+Negative: There was no way to use points for anything. She suggested a final points lottery page so users can spend points and be encouraged to finish tasks.
+3) Feedback Implementation
+Going back / starting over: I added a "Change name" button on the dashboard that returns to the welcome page, which now shows the current name so it can be edited. I also added a "Start a new list" button and page that erases all assignments, points, and prizes. It requires checking a confirmation box so a user can't wipe their work by accident.
+Sense of accomplishment: The dashboard now shows a rank title (Rookie, Getting Started, On a Roll, Homework Hero) that grows with points earned, and a text progress bar showing percent complete. When an assignment is completed, the message announces a new rank if one was reached, and says so when everything is done.
+Using points (lottery): I added a Reward Lottery page, as Iris suggested. Each spin costs 10 points and gives a random real-life prize, like a break or a snack. The page shows points available to spend and a list of prizes won so far. I kept the points earned and points spent separate, so spending points never lowers the rank or the progress.
+Preserved what users liked: The earn-points-by-finishing-work loop, the clear buttons and text, and the existing pages are unchanged, so the parts she liked still work the same way.
+Not fully addressed: The site is still simple compared with Canvas, and I did not add real integrations like Canvas syncing, because they need logins and outside services that go beyond this course. The lottery and ranks make it more motivating, but it won't replace a full planner. I also kept the design to text and buttons without images or colors, because Drafter's built-in styling was the part I was least confident in and I did not want to risk breaking a working site.
+Documentation: The worksheets in the repo, the About page, and the full LLM conversation file are all included, so the project's process is easy to follow.
+
+I wrote the "not fully addressed" part honestly. If you did anything else, such as colors or other changes, add it here. If you didn't try any styling, keep that sentence only if it's true.
+
+4) Reflections
+
+A) Brainstorm & Design
+
+What went well? Picking a simple idea (a homework tracker with points) kept the scope small enough to finish. Pushing back on features like Canvas syncing early on helped me stay realistic. The site diagram and requirements table gave me a clear map of the pages, routes, and state before coding.
+What was challenging? I did these worksheets late, so I didn't get the benefit of planning ahead. Deciding what the state should hold and how the pages would connect was hard to picture before I had seen working code.
+
+B) Coding & Deployment
+
+What went well? The site ran well from the start, and the unit tests gave me confidence that each route did what it should. Deployment to GitHub Pages worked on the first try once Pages was set to GitHub Actions.
+What was challenging? I was lost at the start of the project and relied heavily on an LLM. The type checker failed on the first deploy because of how my lists were typed, and I had to learn what type hints do. Keeping lines short, adding docstrings, and testing every route also took time.
+
+C) Feedback & Updates
+
+What went well? Iris's feedback was specific and easy to act on: going back to the first page, making points feel meaningful, and adding a lottery. The changes built on code that was already working, so adding them didn't break the old features.
+What was challenging? Adding new state (points spent, prizes won) meant updating every place that builds a State, including the tests. The lottery uses randomness, which can't be unit tested directly, so I split out a helper that takes the roll as a parameter.
+
+D) Future Considerations
+
+What would you do differently? Start earlier and do the planning worksheets before coding, and read through the code in more depth as it was written instead of after.
+What would you add? More visual design (colors, images, layout), due dates with reminders, and a way to save assignments between visits.
+What would you keep the same? The simple core idea, the point and rank system, the validation messages, and the habit of testing each route.
+Before you submit
+Update the repo: replace main.py with the new version (see below), commit, and run Actions → Run workflow. Check that the "Run type checker" step has no red errors, then test the live site, including the new buttons (Change name, Reward lottery, Start a new list).
+Add the worksheet: download your finished Project 4 worksheet as a PDF and upload it to the repo. Part of what this assignment requires is that all worksheets and AI conversations are in the repo.
+Update LLM_conversation.txt: paste in everything from this chat since the last time you saved it.
+README with video: the Project 4 page says the README must have a working, public link to a video of under 5 minutes that shows the deployed URL, explains how the site meets each requirement, and walks through the important parts of your code. Your Project 4 rubric also grades the video. I can help you write a script for it if you want.
+Submit: download the worksheet as a .docx and upload it to the Project 4 assignment in Canvas.
+The updated code
+
+The new main.py is attached. It includes the three changes above (change name, start a new list, ranks and progress bar, and the reward lottery) with unit tests for each. It passes all of its unit tests and line-length checks against a stand-in for Drafter. I couldn't run mypy or the real Drafter here, so the redeploy is the real check. If the type checker or a button misbehaves, send me the error and I'll fix it.
+
+The file has 14 routes, an extra State change (two new fields, points_spent and rewards_won), and uses Python's random library for the lottery, which I documented in a comment. If your course hasn't covered random, mention it in your video as an advanced technique you looked up.
+
+Main
+Code
+·PY
+
+I'm reading 3) feedback implementation, and I want to stop right there. Real talk, I'm really hurting my own pride using AI right now. I'm on a time crunch sure, but looking at you implement all of these ideas I just don't know how to do makes me feel incomplete. I'm not even good at drafter code and a lot of it has left my mind. Redo the update, keep the updates simple but have them meet the feedbacks demand. Afterwards, show me some videos (if there are any) on how to properly learn these strategies.
+
+Your feelings about this make sense, and I'll keep it simple. Using an LLM is allowed on this assignment, and your conversation file shows you did it openly. But I also don't want you to end up with a project you can't explain. So I'll rebuild the update much smaller and in plain code, built from the same patterns already in your site (a button, a route, a state change, an if). That should be something you can read and retype yourself.
+
+Wanting to understand your own project is a good instinct, and it says nothing bad about you. Using me here was allowed, and your conversation file shows it openly. Feeling like you can't yet do this alone is exactly the gap to close, and the extra time you put in now is what closes it. The new update is much smaller, and every piece is a pattern you can already find in your site.
+
+What the update does
+
+It's four small additions, each tied to a piece of Iris's feedback:
+
+Going back: a "Change name" button that returns to the welcome page, plus a "Start a new list" button that clears assignments and points.
+Feeling accomplished: a rank (Rookie, Getting Started, On a Roll, Homework Hero) based on points earned, with a message when you reach a new one.
+The lottery she suggested: a Reward Lottery page where a spin costs 10 points and gives a random prize from a short list.
+One new state field: points_spent, so spending points doesn't lower your rank.
+
+If you want to type something yourself, the first one is the easiest. It's a button and a route, the same pattern as toggle_done:
+
+python
+Button("Change name", change_name),   # inside dashboard's button list
+
+@route
+def change_name(state: State) -> Page:
+    """Go back to the welcome page so the name can be changed."""
+    state.message = ""
+    return index(state)
+
+Try typing that into your own copy before comparing it with mine. Even doing just that one gives you something real to say in your video.
+
+Section 3 (replace my earlier version)
+Going back and starting over: I added a "Change name" button on the dashboard that returns to the welcome page with the current name filled in, and a "Start a new list" button that clears all assignments and points while keeping the name.
+Sense of accomplishment: the dashboard now shows a rank (Rookie, Getting Started, On a Roll, Homework Hero) that grows as points are earned, and completing an assignment shows a message when a new rank is reached.
+Using points: I added a Reward Lottery page, as Iris suggested. Each spin costs 10 points and picks a random prize from a short list. Points spent are tracked separately, so spending them does not lower the rank.
+Preserved what users liked: the earn-points-by-finishing-work loop, the clear buttons and text, and all the original pages work the same way.
+Not fully addressed: the site is still plain, with no colors or images, because I had limited time and was not confident styling in Drafter. It also doesn't replace what Canvas offers, since Canvas syncing needs logins and outside services beyond this course. Won prizes are shown only right after a spin and aren't saved in a list. "Start a new list" erases everything immediately, with no confirmation step, because I kept the update simple.
+Documentation: the worksheets, About page, and full LLM conversation file are in the repo.
+What to change in the rest of the worksheet
+
+Two sentences from my earlier draft no longer match the code, so edit them in Section 4:
+
+In 4C, delete the sentence about "a helper that takes the roll as a parameter" and the one about updating every place that builds a State. A simpler true version is: the lottery uses the random library, so I couldn't unit test which prize appears and tested the points spent instead.
+If you mention routes anywhere, the site now has 13.
+Learning resources
+
+I searched for Drafter videos and didn't find any. Drafter's own written guides are the best source, and they match your course:
+
+Drafter Quick Start Guide covers routes, Page, and State with short examples. The docs home also lists a Workbook and Longer Examples.
+
+For the Python underneath (lists, loops, if statements, functions, classes), I found these videos, but I haven't watched them and can't vouch for their quality:
+
+Learn Python - Full Course for Beginners (freeCodeCamp) is a long course covering lists, conditionals, functions, and classes. It's best to watch just the parts you need.
+Python Full Course for Beginners (Bro Code) is split into short numbered lessons, so you can jump to the topic you want.
+Dataclasses in Python 3.7 (Samuel Chan) is a single video on State and Assignment.
+Master Dataclasses in Python (Eirik Berge) is a blog post, and he says he made four YouTube videos covering the same material.
+
+A short plan that beats a long course: spend 20 minutes each on dataclasses, routes (the Quick Start), and for loops over a list. Each time, find where it appears in main.py and change something small to see what happens. When you want a walkthrough of a specific function, send it to me and I'll explain it line by line.
+
+The updated code
+
+The simplified main.py is attached. It passes all its unit tests and line-length checks against a stand-in for Drafter, but I couldn't run the real Drafter or the type checker here, so the redeploy is the real test. Replace main.py in your repo, commit, run Actions → Run workflow, check that "Run type checker" is clean, and try the new buttons on the live site. Project 4 is due today at 4pm.
+
+was the main.py file to the right of my screen updated
+
+The saved main.py was updated to the simplified version, but I never re-attached it after the rewrite. So the file card you were looking at may still have been the older, bigger version (the one with the confirmation page and prize list). That's my mistake.
+
+I just checked the saved file and re-attached it. The new card should replace the old one, and you should see 13 routes, points_spent as the only new state field, and no rewards_won.
+
+To check which version you have, open it and look for two things:
+
+The State dataclass should end with points_spent: int and nothing after it.
+There should be no function called reset_form_page or apply_spin. If you see either, you have the old version, so download it again from the new card.
+
+Use this version to replace main.py in your repo.
